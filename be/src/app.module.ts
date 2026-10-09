@@ -1,5 +1,6 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
+import { HealthModule } from './features/health/health.module.js';
 import { ConfigModule } from './shared/config/config.module.js';
 import type { Config } from './shared/config/config.js';
 import { DatabaseModule } from './shared/db/database.module.js';
@@ -12,7 +13,7 @@ export class AppModule {
   static register(config: Config): DynamicModule {
     return {
       module: AppModule,
-      imports: [ConfigModule.register(config), DatabaseModule],
+      imports: [ConfigModule.register(config), DatabaseModule, HealthModule],
       providers: [
         { provide: APP_FILTER, useClass: ErrorsFilter },
         { provide: APP_INTERCEPTOR, useClass: EnvelopeInterceptor },
