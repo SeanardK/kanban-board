@@ -7,12 +7,14 @@ import { AppModule } from '../app.module.js';
 import { configureApp } from '../app.js';
 import { Config } from '../shared/config/config.js';
 import { databaseOptions } from '../shared/db/options.js';
+import { SigningKeys } from '../features/auth/signing-keys.js';
+import { issuer, localKeys } from './identity.js';
 
 export const databaseUrl =
   process.env.TEST_DATABASE_URL ?? 'postgresql://kanban:kanban@localhost:5435/kanban_test';
 
 export const testConfig = (overrides: Record<string, string> = {}) =>
-  new Config({ DATABASE_URL: databaseUrl, ...overrides });
+  new Config({ DATABASE_URL: databaseUrl, KEYCLOAK_ISSUER: issuer, ...overrides });
 
 async function resetSchema() {
   const source = new DataSource(databaseOptions(databaseUrl));
@@ -31,7 +33,9 @@ interface Options {
 export async function startTestApp({ env, customize }: Options = {}) {
   await resetSchema();
   const config = testConfig(env);
-  let builder = Test.createTestingModule({ imports: [AppModule.register(config)] });
+  let builder = Test.createTestingModule({ imports: [AppModule.register(config)] })
+    .overrideProvider(SigningKeys)
+    .useValue(localKeys);
   if (customize) builder = customize(builder);
   const module = await builder.setLogger({ log() {}, error() {}, warn() {} }).compile();
   const app = module.createNestApplication<NestExpressApplication>({ bodyParser: false, logger: false });
