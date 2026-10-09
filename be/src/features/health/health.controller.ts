@@ -1,5 +1,6 @@
 import { Controller, Get } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { Public } from '../auth/identity.js';
 import { Message } from '../../shared/http/envelope.js';
 import { ApiError } from '../../shared/http/errors.filter.js';
 
@@ -7,6 +8,7 @@ import { ApiError } from '../../shared/http/errors.filter.js';
 export class HealthController {
   constructor(private readonly database: DataSource) {}
 
+  @Public()
   @Get()
   @Message('Service is healthy.')
   async health() {
