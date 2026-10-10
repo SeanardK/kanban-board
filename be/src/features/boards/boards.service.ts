@@ -1,0 +1,69 @@
+import { Injectable } from '@nestjs/common';
+import { DataSource } from 'typeorm';
+import { BoardAccess } from '../members/board-access.service.js';
+import { BoardMember, type Role } from '../members/member.entity.js';
+import { CreateBoardDto, UpdateBoardDto } from './board.dto.js';
+import { Board } from './board.entity.js';
+
+const summary = (board: Board, role: Role) => ({
+  id: board.id,
+  name: board.name,
+  description: board.description,
+  role,
+  createdAt: board.createdAt,
+  updatedAt: board.updatedAt,
+});
+
+@Injectable()
+export class BoardsService {
+  constructor(
+    private readonly database: DataSource,
+    private readonly access: BoardAccess,
+  ) {}
+
+  async list(userId: string) {
+    const memberships = await this.database.manager.findBy(BoardMember, { userId });
+    if (memberships.length === 0) return [];
+    const roles = new Map(memberships.map((member) => [member.boardId, member.role]));
+    const boards = await this.database.manager
+      .createQueryBuilder(Board, 'board')
+      .where('board.id IN (:...ids)', { ids: [...roles.keys()] })
+      .orderBy('board.updatedAt', 'DESC')
+      .addOrderBy('board.id', 'DESC')
+      .getMany();
+    return boards.map((board) => summary(board, roles.get(board.id)!));
+  }
+
+  create(userId: string, input: CreateBoardDto) {
+    return this.database.transaction(async (manager) => {
+      const board = await manager.save(
+        manager.create(Board, {
+          ownerId: userId,
+          name: input.name,
+          description: input.description ?? null,
+        }),
+      );
+      await manager.insert(BoardMember, { boardId: board.id, userId, role: 'owner' });
+      return summary(board, 'owner');
+    });
+  }
+
+  async read(boardId: number, userId: string) {
+    const role = await this.access.role(boardId, userId);
+    const board = await this.database.manager.findOneByOrFail(Board, { id: boardId });
+    return summary(board, role);
+  }
+
+  async update(boardId: number, userId: string, input: UpdateBoardDto) {
+    await this.access.require(boardId, userId, ['owner']);
+    const board = await this.database.manager.findOneByOrFail(Board, { id: boardId });
+    if (input.name !== undefined) board.name = input.name;
+    if (input.description !== undefined) board.description = input.description;
+    return summary(await this.database.manager.save(board), 'owner');
+  }
+
+  async remove(boardId: number, userId: string) {
+    await this.access.require(boardId, userId, ['owner']);
+    await this.database.manager.delete(Board, { id: boardId });
+  }
+}

@@ -3,6 +3,7 @@ export class Config {
   readonly databaseUrl: string;
   readonly runMigrations: boolean;
   readonly trustProxy: number;
+  readonly writeRateLimit: number;
   readonly keycloakIssuer: string;
   readonly keycloakJwksUrl: string;
   readonly keycloakAudience: string;
@@ -25,6 +26,7 @@ export class Config {
     this.databaseUrl = text('DATABASE_URL');
     this.runMigrations = source.RUN_MIGRATIONS === 'true';
     this.trustProxy = whole('TRUST_PROXY', 0);
+    this.writeRateLimit = whole('WRITE_RATE_LIMIT', 60);
     this.keycloakIssuer = text('KEYCLOAK_ISSUER');
     this.keycloakJwksUrl = text('KEYCLOAK_JWKS_URL', `${this.keycloakIssuer}/protocol/openid-connect/certs`);
     this.keycloakAudience = text('KEYCLOAK_AUDIENCE', 'kanban-api');
