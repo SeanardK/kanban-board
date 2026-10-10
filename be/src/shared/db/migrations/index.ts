@@ -1,3 +1,3 @@
-import type { MigrationInterface } from 'typeorm';
+import { Users1000000000001 } from './1000000000001-users.js';
 
-export const migrations: (new () => MigrationInterface)[] = [];
+export const migrations = [Users1000000000001];

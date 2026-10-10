@@ -1,1 +1,3 @@
-export const entities: (new () => object)[] = [];
+import { User } from '../../features/users/user.entity.js';
+
+export const entities = [User];
