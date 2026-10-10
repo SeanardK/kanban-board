@@ -14,7 +14,7 @@ export const databaseUrl =
   process.env.TEST_DATABASE_URL ?? 'postgresql://kanban:kanban@localhost:5435/kanban_test';
 
 export const testConfig = (overrides: Record<string, string> = {}) =>
-  new Config({ DATABASE_URL: databaseUrl, KEYCLOAK_ISSUER: issuer, ...overrides });
+  new Config({ DATABASE_URL: databaseUrl, KEYCLOAK_ISSUER: issuer, WRITE_RATE_LIMIT: '1000', ...overrides });
 
 async function resetSchema() {
   const source = new DataSource(databaseOptions(databaseUrl));
