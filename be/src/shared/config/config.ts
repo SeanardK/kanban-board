@@ -1,4 +1,15 @@
+export interface Smtp {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  password: string;
+}
+
 export class Config {
+  readonly appUrl: string;
+  readonly mailFrom: string;
+  readonly smtp: Smtp | null;
   readonly port: number;
   readonly databaseUrl: string;
   readonly runMigrations: boolean;
@@ -30,6 +41,18 @@ export class Config {
     this.keycloakIssuer = text('KEYCLOAK_ISSUER');
     this.keycloakJwksUrl = text('KEYCLOAK_JWKS_URL', `${this.keycloakIssuer}/protocol/openid-connect/certs`);
     this.keycloakAudience = text('KEYCLOAK_AUDIENCE', 'kanban-api');
+
+    this.appUrl = text('APP_URL', 'http://localhost:4400');
+    this.mailFrom = text('MAIL_FROM', 'Kanban <no-reply@kanban.local>');
+    this.smtp = source.SMTP_HOST
+      ? {
+          host: source.SMTP_HOST,
+          port: whole('SMTP_PORT', 587),
+          secure: source.SMTP_SECURE === 'true',
+          user: source.SMTP_USER ?? '',
+          password: source.SMTP_PASSWORD ?? '',
+        }
+      : null;
 
     if (problems.length) throw new Error(`Invalid environment. ${problems.join('; ')}`);
   }
