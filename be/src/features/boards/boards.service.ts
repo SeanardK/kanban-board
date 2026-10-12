@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { BoardColumn } from '../columns/column.entity.js';
+import { columnView, ColumnsService, defaultColumns } from '../columns/columns.service.js';
 import { BoardAccess } from '../members/board-access.service.js';
 import { BoardMember, type Role } from '../members/member.entity.js';
+import { MembersService } from '../members/members.service.js';
 import { CreateBoardDto, UpdateBoardDto } from './board.dto.js';
 import { Board } from './board.entity.js';
 
@@ -19,6 +22,8 @@ export class BoardsService {
   constructor(
     private readonly database: DataSource,
     private readonly access: BoardAccess,
+    private readonly columns: ColumnsService,
+    private readonly members: MembersService,
   ) {}
 
   async list(userId: string) {
@@ -44,6 +49,10 @@ export class BoardsService {
         }),
       );
       await manager.insert(BoardMember, { boardId: board.id, userId, role: 'owner' });
+      await manager.insert(
+        BoardColumn,
+        defaultColumns.map((name, position) => ({ boardId: board.id, name, position })),
+      );
       return summary(board, 'owner');
     });
   }
@@ -51,7 +60,12 @@ export class BoardsService {
   async read(boardId: number, userId: string) {
     const role = await this.access.role(boardId, userId);
     const board = await this.database.manager.findOneByOrFail(Board, { id: boardId });
-    return summary(board, role);
+    const columns = await this.columns.ordered(boardId);
+    return {
+      ...summary(board, role),
+      columns: columns.map(columnView),
+      members: await this.members.members(boardId),
+    };
   }
 
   async update(boardId: number, userId: string, input: UpdateBoardDto) {
