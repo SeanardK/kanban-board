@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { cardView, CardsService } from '../cards/cards.service.js';
 import { BoardColumn } from '../columns/column.entity.js';
 import { columnView, ColumnsService, defaultColumns } from '../columns/columns.service.js';
 import { BoardAccess } from '../members/board-access.service.js';
@@ -23,6 +24,7 @@ export class BoardsService {
     private readonly database: DataSource,
     private readonly access: BoardAccess,
     private readonly columns: ColumnsService,
+    private readonly cards: CardsService,
     private readonly members: MembersService,
   ) {}
 
@@ -61,9 +63,13 @@ export class BoardsService {
     const role = await this.access.role(boardId, userId);
     const board = await this.database.manager.findOneByOrFail(Board, { id: boardId });
     const columns = await this.columns.ordered(boardId);
+    const cards = (await this.cards.onBoard(boardId)).map(cardView);
     return {
       ...summary(board, role),
-      columns: columns.map(columnView),
+      columns: columns.map((column) => ({
+        ...columnView(column),
+        cards: cards.filter((card) => card.columnId === column.id),
+      })),
       members: await this.members.members(boardId),
     };
   }
