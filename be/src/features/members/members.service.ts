@@ -101,7 +101,13 @@ export class MembersService implements OnModuleInit {
     const target = await this.database.manager.findOneBy(BoardMember, { boardId, userId: targetId });
     if (!target) throw missing();
     if (target.role === 'owner') throw new ApiError(403, 'The owner cannot be removed.');
-    await this.database.manager.delete(BoardMember, { id: target.id });
+    await this.database.transaction(async (manager) => {
+      await manager.query('UPDATE cards SET assigned_to = NULL WHERE board_id = $1 AND assigned_to = $2', [
+        boardId,
+        targetId,
+      ]);
+      await manager.delete(BoardMember, { id: target.id });
+    });
   }
 
   private async acceptInvitations(identity: Identity) {

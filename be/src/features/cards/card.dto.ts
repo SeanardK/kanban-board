@@ -5,6 +5,7 @@ const titleRules = { message: 'Use 1 to 255 characters.' };
 const descriptionRules = { message: 'Use at most 5000 characters.' };
 const positionRules = { message: 'Use a whole number from 0.' };
 const columnRules = { message: 'Choose a column on this board.' };
+const assigneeRules = { message: 'Choose a member of this board.' };
 
 export class CreateCardDto {
   @Max(999999999, columnRules)
@@ -38,6 +39,11 @@ export class UpdateCardDto {
   @MaxLength(5000, descriptionRules)
   @IsString(descriptionRules)
   description?: string | null;
+
+  @ValidateIf((_, value) => value !== null && value !== undefined)
+  @MaxLength(255, assigneeRules)
+  @IsString(assigneeRules)
+  assigneeId?: string | null;
 }
 
 export class MoveCardDto {

@@ -5,7 +5,7 @@ import { ApiError } from '../../shared/http/errors.filter.js';
 import { moveTo } from '../../shared/ordering.js';
 import { BoardColumn } from '../columns/column.entity.js';
 import { BoardAccess } from '../members/board-access.service.js';
-import type { Role } from '../members/member.entity.js';
+import { BoardMember, type Role } from '../members/member.entity.js';
 import type { CreateCardDto, MoveCardDto, UpdateCardDto } from './card.dto.js';
 import { Card } from './card.entity.js';
 
@@ -24,6 +24,14 @@ export const cardView = (card: Card) => ({
 export function assertMayChange(role: Role, card: Card, userId: string) {
   if (role !== 'member' || card.createdBy === userId || card.assigneeId === userId) return;
   throw new ApiError(403, 'You can only change cards you created or were assigned.');
+}
+
+export function assertMayAssign(role: Role, card: Card, userId: string, next: string | null) {
+  if (role !== 'member') return;
+  assertMayChange(role, card, userId);
+  const takes = next === userId && (card.assigneeId === null || card.assigneeId === userId);
+  const releases = next === null && card.assigneeId === userId;
+  if (!takes && !releases) throw new ApiError(403, 'You can only assign yourself.');
 }
 
 const unknownColumn = () =>
@@ -64,7 +72,12 @@ export class CardsService {
     const role = await this.access.role(boardId, userId);
     return this.change(boardId, async (manager) => {
       const card = await this.find(manager, boardId, cardId);
-      assertMayChange(role, card, userId);
+      if (input.title !== undefined || input.description !== undefined) assertMayChange(role, card, userId);
+      if (input.assigneeId !== undefined && input.assigneeId !== card.assigneeId) {
+        assertMayAssign(role, card, userId, input.assigneeId);
+        await this.requireMember(manager, boardId, input.assigneeId);
+        card.assigneeId = input.assigneeId;
+      }
       if (input.title !== undefined) card.title = input.title;
       if (input.description !== undefined) card.description = input.description;
       return cardView(await manager.save(card));
@@ -118,6 +131,13 @@ export class CardsService {
 
   private inColumn(manager: EntityManager, columnId: number) {
     return manager.find(Card, { where: { columnId }, order: { position: 'ASC', id: 'ASC' } });
+  }
+
+  private async requireMember(manager: EntityManager, boardId: number, userId: string | null) {
+    if (userId === null || (await manager.existsBy(BoardMember, { boardId, userId }))) return;
+    throw new ApiError(422, 'Check the highlighted fields.', {
+      assigneeId: 'Choose a member of this board.',
+    });
   }
 
   private async requireColumn(manager: EntityManager, boardId: number, columnId: number) {
