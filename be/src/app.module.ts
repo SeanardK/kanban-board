@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './features/auth/auth.module.js';
 import { BoardsModule } from './features/boards/boards.module.js';
 import { CardsModule } from './features/cards/cards.module.js';
+import { CommentsModule } from './features/comments/comments.module.js';
 import { ColumnsModule } from './features/columns/columns.module.js';
 import { HealthModule } from './features/health/health.module.js';
 import { MembersModule } from './features/members/members.module.js';
@@ -30,6 +31,7 @@ export class AppModule {
         BoardsModule,
         ColumnsModule,
         CardsModule,
+        CommentsModule,
         HealthModule,
       ],
       providers: [
