@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Post } from '@nestjs/common';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import { Changes } from '../realtime/changes.js';
 import { Message } from '../../shared/http/envelope.js';
 import { Id } from '../../shared/http/id.pipe.js';
 import { Trimmed } from '../../shared/http/text.js';
@@ -27,6 +28,7 @@ export class CommentsController {
   }
 
   @Post('cards/:cardId/comments')
+  @Changes('comment_added')
   @Message('Comment added.')
   create(
     @Id('boardId') boardId: number,
@@ -38,6 +40,7 @@ export class CommentsController {
   }
 
   @Delete('comments/:id')
+  @Changes('comment_deleted')
   @Message('Comment deleted.')
   remove(@Id('boardId') boardId: number, @Id('id') id: number, @CurrentUser() user: Identity) {
     return this.comments.remove(boardId, user.id, id);

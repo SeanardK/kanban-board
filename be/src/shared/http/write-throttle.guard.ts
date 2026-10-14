@@ -7,7 +7,7 @@ import { ApiError } from './errors.filter.js';
 export class WriteThrottleGuard extends ThrottlerGuard {
   protected override async shouldSkip(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    return request.method === 'GET' || !request.identity;
+    return context.getType() !== 'http' || request.method === 'GET' || !request.identity;
   }
 
   protected override async getTracker(request: Record<string, unknown>) {

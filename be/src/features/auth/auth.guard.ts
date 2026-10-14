@@ -12,6 +12,7 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (context.getType() === 'ws') return true;
     const open = this.reflector.getAllAndOverride<boolean>(publicRoute, [
       context.getHandler(),
       context.getClass(),

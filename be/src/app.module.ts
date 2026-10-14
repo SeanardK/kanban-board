@@ -9,6 +9,7 @@ import { CommentsModule } from './features/comments/comments.module.js';
 import { ColumnsModule } from './features/columns/columns.module.js';
 import { HealthModule } from './features/health/health.module.js';
 import { MembersModule } from './features/members/members.module.js';
+import { RealtimeModule } from './features/realtime/realtime.module.js';
 import { UsersModule } from './features/users/users.module.js';
 import { ConfigModule } from './shared/config/config.module.js';
 import type { Config } from './shared/config/config.js';
@@ -30,6 +31,7 @@ export class AppModule {
         UsersModule,
         MembersModule,
         ActivityModule,
+        RealtimeModule,
         BoardsModule,
         ColumnsModule,
         CardsModule,
