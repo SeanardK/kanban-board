@@ -3,6 +3,7 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { lockBoard } from '../../shared/db/lock-board.js';
 import { ApiError } from '../../shared/http/errors.filter.js';
 import { moveTo } from '../../shared/ordering.js';
+import { ActivityService } from '../activity/activity.service.js';
 import { BoardAccess } from '../members/board-access.service.js';
 import type { CreateColumnDto, UpdateColumnDto } from './column.dto.js';
 import { BoardColumn } from './column.entity.js';
@@ -14,6 +15,7 @@ export const columnView = ({ id, name, position }: BoardColumn) => ({ id, name, 
 @Injectable()
 export class ColumnsService {
   constructor(
+    private readonly activity: ActivityService,
     private readonly database: DataSource,
     private readonly access: BoardAccess,
   ) {}
@@ -28,6 +30,10 @@ export class ColumnsService {
       const column = await manager.save(
         manager.create(BoardColumn, { boardId, name: input.name, position: columns.length }),
       );
+      await this.activity.record(
+        { boardId, actorId: userId, action: 'column_created', details: { column: column.name } },
+        manager,
+      );
       return columnView(column);
     });
   }
@@ -41,7 +47,14 @@ export class ColumnsService {
         await manager.update(BoardColumn, { id: column.id }, { name: input.name });
       }
       const order = input.position === undefined ? columns : moveTo(columns, column, input.position);
+      const moved = order.some((item, index) => item.position !== index);
       await this.renumber(manager, order);
+      if (moved || input.name !== undefined) {
+        await this.activity.record(
+          { boardId, actorId: userId, action: 'column_updated', details: { column: column.name } },
+          manager,
+        );
+      }
       return order.map(columnView);
     });
   }
@@ -51,6 +64,10 @@ export class ColumnsService {
     await this.change(boardId, async (manager, columns) => {
       const column = this.pick(columns, columnId);
       await manager.delete(BoardColumn, { id: column.id });
+      await this.activity.record(
+        { boardId, actorId: userId, action: 'column_deleted', details: { column: column.name } },
+        manager,
+      );
       await this.renumber(
         manager,
         columns.filter((other) => other !== column),

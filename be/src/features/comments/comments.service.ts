@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { ApiError } from '../../shared/http/errors.filter.js';
+import { ActivityService } from '../activity/activity.service.js';
 import { CardsService } from '../cards/cards.service.js';
 import { BoardAccess } from '../members/board-access.service.js';
 import { Comment } from './comment.entity.js';
@@ -20,6 +21,7 @@ const select = `SELECT c.id, c.card_id AS "cardId", c.user_id AS "authorId", u.n
 @Injectable()
 export class CommentsService {
   constructor(
+    private readonly activity: ActivityService,
     private readonly database: DataSource,
     private readonly access: BoardAccess,
     private readonly cards: CardsService,
@@ -33,10 +35,16 @@ export class CommentsService {
 
   async create(boardId: number, userId: string, cardId: number, text: string): Promise<CommentView> {
     await this.access.role(boardId, userId);
-    await this.cards.find(this.database.manager, boardId, cardId);
+    const card = await this.cards.find(this.database.manager, boardId, cardId);
     const comment = await this.database.manager.save(
       this.database.manager.create(Comment, { cardId, authorId: userId, text }),
     );
+    await this.activity.record({
+      boardId,
+      actorId: userId,
+      action: 'comment_added',
+      details: { card: card.title },
+    });
     const [view] = await this.database.query(`${select} WHERE c.id = $1`, [comment.id]);
     return view;
   }
@@ -53,5 +61,6 @@ export class CommentsService {
       throw new ApiError(403, 'You can only delete your own comments.');
     }
     await this.database.manager.delete(Comment, { id: commentId });
+    await this.activity.record({ boardId, actorId: userId, action: 'comment_deleted' });
   }
 }
