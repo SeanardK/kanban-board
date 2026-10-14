@@ -3,6 +3,7 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { lockBoard } from '../../shared/db/lock-board.js';
 import { ApiError } from '../../shared/http/errors.filter.js';
 import { moveTo } from '../../shared/ordering.js';
+import { ActivityService } from '../activity/activity.service.js';
 import { BoardColumn } from '../columns/column.entity.js';
 import { BoardAccess } from '../members/board-access.service.js';
 import { BoardMember, type Role } from '../members/member.entity.js';
@@ -40,6 +41,7 @@ const unknownColumn = () =>
 @Injectable()
 export class CardsService {
   constructor(
+    private readonly activity: ActivityService,
     private readonly database: DataSource,
     private readonly access: BoardAccess,
   ) {}
@@ -51,7 +53,7 @@ export class CardsService {
   async create(boardId: number, userId: string, input: CreateCardDto) {
     await this.access.role(boardId, userId);
     return this.change(boardId, async (manager) => {
-      await this.requireColumn(manager, boardId, input.columnId);
+      const column = await this.requireColumn(manager, boardId, input.columnId);
       const position = await manager.countBy(Card, { columnId: input.columnId });
       const card = await manager.save(
         manager.create(Card, {
@@ -64,6 +66,7 @@ export class CardsService {
           createdBy: userId,
         }),
       );
+      await this.log(manager, card, userId, 'card_created', { column: column.name });
       return cardView(card);
     });
   }
@@ -72,15 +75,21 @@ export class CardsService {
     const role = await this.access.role(boardId, userId);
     return this.change(boardId, async (manager) => {
       const card = await this.find(manager, boardId, cardId);
+      const before = { title: card.title, description: card.description };
       if (input.title !== undefined || input.description !== undefined) assertMayChange(role, card, userId);
       if (input.assigneeId !== undefined && input.assigneeId !== card.assigneeId) {
         assertMayAssign(role, card, userId, input.assigneeId);
         await this.requireMember(manager, boardId, input.assigneeId);
         card.assigneeId = input.assigneeId;
+        await this.logAssignment(manager, card, userId);
       }
       if (input.title !== undefined) card.title = input.title;
       if (input.description !== undefined) card.description = input.description;
-      return cardView(await manager.save(card));
+      const saved = await manager.save(card);
+      if (saved.title !== before.title || saved.description !== before.description) {
+        await this.log(manager, saved, userId, 'card_updated');
+      }
+      return cardView(saved);
     });
   }
 
@@ -89,8 +98,9 @@ export class CardsService {
     return this.change(boardId, async (manager) => {
       const card = await this.find(manager, boardId, cardId);
       assertMayChange(role, card, userId);
-      await this.requireColumn(manager, boardId, input.columnId);
+      const to = await this.requireColumn(manager, boardId, input.columnId);
       const from = card.columnId;
+      const startedAt = card.position;
       const target = await this.inColumn(manager, input.columnId);
       const existing = target.find((other) => other.id === card.id) ?? card;
       const order = moveTo(target, existing, input.position);
@@ -102,6 +112,10 @@ export class CardsService {
         await this.renumber(manager, left);
         affected.push(...left);
       }
+      if (from !== input.columnId || existing.position !== startedAt) {
+        const source = await manager.findOneByOrFail(BoardColumn, { id: from });
+        await this.log(manager, card, userId, 'card_moved', { from: source.name, to: to.name });
+      }
       return affected.map(cardView);
     });
   }
@@ -112,6 +126,7 @@ export class CardsService {
       const card = await this.find(manager, boardId, cardId);
       assertMayChange(role, card, userId);
       await manager.delete(Card, { id: card.id });
+      await this.log(manager, card, userId, 'card_deleted');
       await this.renumber(manager, await this.inColumn(manager, card.columnId));
     });
   }
@@ -129,6 +144,25 @@ export class CardsService {
     });
   }
 
+  private async log(
+    manager: EntityManager,
+    card: Card,
+    actorId: string,
+    action: string,
+    details: Record<string, string> = {},
+  ) {
+    await this.activity.record(
+      { boardId: card.boardId, actorId, action, details: { card: card.title, ...details } },
+      manager,
+    );
+  }
+
+  private async logAssignment(manager: EntityManager, card: Card, actorId: string) {
+    if (card.assigneeId === null) return this.log(manager, card, actorId, 'card_unassigned');
+    const [user] = await manager.query('SELECT name FROM users WHERE id = $1', [card.assigneeId]);
+    return this.log(manager, card, actorId, 'card_assigned', { assignee: user.name });
+  }
+
   private inColumn(manager: EntityManager, columnId: number) {
     return manager.find(Card, { where: { columnId }, order: { position: 'ASC', id: 'ASC' } });
   }
@@ -141,7 +175,9 @@ export class CardsService {
   }
 
   private async requireColumn(manager: EntityManager, boardId: number, columnId: number) {
-    if (!(await manager.existsBy(BoardColumn, { id: columnId, boardId }))) throw unknownColumn();
+    const column = await manager.findOneBy(BoardColumn, { id: columnId, boardId });
+    if (!column) throw unknownColumn();
+    return column;
   }
 
   private async renumber(manager: EntityManager, cards: Card[], moved?: Card) {

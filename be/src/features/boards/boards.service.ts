@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
+import { ActivityService } from '../activity/activity.service.js';
 import { cardView, CardsService } from '../cards/cards.service.js';
 import { BoardColumn } from '../columns/column.entity.js';
 import { columnView, ColumnsService, defaultColumns } from '../columns/columns.service.js';
@@ -21,6 +22,7 @@ const summary = (board: Board, role: Role) => ({
 @Injectable()
 export class BoardsService {
   constructor(
+    private readonly activity: ActivityService,
     private readonly database: DataSource,
     private readonly access: BoardAccess,
     private readonly columns: ColumnsService,
@@ -55,6 +57,7 @@ export class BoardsService {
         BoardColumn,
         defaultColumns.map((name, position) => ({ boardId: board.id, name, position })),
       );
+      await this.activity.record({ boardId: board.id, actorId: userId, action: 'board_created' }, manager);
       return summary(board, 'owner');
     });
   }
@@ -79,7 +82,9 @@ export class BoardsService {
     const board = await this.database.manager.findOneByOrFail(Board, { id: boardId });
     if (input.name !== undefined) board.name = input.name;
     if (input.description !== undefined) board.description = input.description;
-    return summary(await this.database.manager.save(board), 'owner');
+    const saved = await this.database.manager.save(board);
+    await this.activity.record({ boardId, actorId: userId, action: 'board_updated' });
+    return summary(saved, 'owner');
   }
 
   async remove(boardId: number, userId: string) {

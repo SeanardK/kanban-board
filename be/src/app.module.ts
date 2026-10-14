@@ -1,6 +1,7 @@
 import { Module, type DynamicModule } from '@nestjs/common';
 import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { ActivityModule } from './features/activity/activity.module.js';
 import { AuthModule } from './features/auth/auth.module.js';
 import { BoardsModule } from './features/boards/boards.module.js';
 import { CardsModule } from './features/cards/cards.module.js';
@@ -28,6 +29,7 @@ export class AppModule {
         AuthModule,
         UsersModule,
         MembersModule,
+        ActivityModule,
         BoardsModule,
         ColumnsModule,
         CardsModule,

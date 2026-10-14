@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm';
 import { Config } from '../../shared/config/config.js';
 import { ApiError } from '../../shared/http/errors.filter.js';
 import { Mailer } from '../../shared/mail/mailer.service.js';
+import { ActivityService } from '../activity/activity.service.js';
 import type { Identity } from '../auth/identity.js';
 import { UsersService } from '../users/users.service.js';
 import { BoardAccess } from './board-access.service.js';
@@ -25,6 +26,7 @@ const missing = () => new ApiError(404, 'That member was not found.');
 @Injectable()
 export class MembersService implements OnModuleInit {
   constructor(
+    private readonly activity: ActivityService,
     private readonly database: DataSource,
     private readonly access: BoardAccess,
     private readonly users: UsersService,
@@ -75,6 +77,12 @@ export class MembersService implements OnModuleInit {
         `Sign in with this email address to see it: ${this.config.appUrl}`,
       ].join('\n'),
     });
+    await this.activity.record({
+      boardId,
+      actorId: inviter.id,
+      action: 'invitation_sent',
+      details: { role: input.role },
+    });
     return invitationView(invitation);
   }
 
@@ -90,6 +98,12 @@ export class MembersService implements OnModuleInit {
     if (!target) throw missing();
     if (target.role === 'owner') throw new ApiError(403, 'The owner keeps their role.');
     await this.database.manager.update(BoardMember, { id: target.id }, { role: input.role });
+    await this.activity.record({
+      boardId,
+      actorId: userId,
+      action: 'role_changed',
+      details: { member: await this.nameOf(targetId), role: input.role },
+    });
     return (await this.members(boardId)).find((member) => member.userId === targetId);
   }
 
@@ -107,7 +121,21 @@ export class MembersService implements OnModuleInit {
         targetId,
       ]);
       await manager.delete(BoardMember, { id: target.id });
+      await this.activity.record(
+        {
+          boardId,
+          actorId: userId,
+          action: 'member_removed',
+          details: { member: await this.nameOf(targetId) },
+        },
+        manager,
+      );
     });
+  }
+
+  private async nameOf(userId: string): Promise<string> {
+    const [user] = await this.database.query('SELECT name FROM users WHERE id = $1', [userId]);
+    return user.name;
   }
 
   private async acceptInvitations(identity: Identity) {
@@ -124,6 +152,10 @@ export class MembersService implements OnModuleInit {
           .orIgnore()
           .execute();
         await manager.delete(Invitation, { id: invitation.id });
+        await this.activity.record(
+          { boardId: invitation.boardId, actorId: identity.id, action: 'member_joined' },
+          manager,
+        );
       }
     });
   }
