@@ -5,6 +5,7 @@ import { ApiError } from '../../shared/http/errors.filter.js';
 import { Mailer } from '../../shared/mail/mailer.service.js';
 import { ActivityService } from '../activity/activity.service.js';
 import type { Identity } from '../auth/identity.js';
+import { RealtimeHub } from '../realtime/realtime.hub.js';
 import { UsersService } from '../users/users.service.js';
 import { BoardAccess } from './board-access.service.js';
 import { Invitation } from './invitation.entity.js';
@@ -26,6 +27,7 @@ const missing = () => new ApiError(404, 'That member was not found.');
 @Injectable()
 export class MembersService implements OnModuleInit {
   constructor(
+    private readonly hub: RealtimeHub,
     private readonly activity: ActivityService,
     private readonly database: DataSource,
     private readonly access: BoardAccess,
@@ -131,6 +133,7 @@ export class MembersService implements OnModuleInit {
         manager,
       );
     });
+    this.hub.removed(boardId, targetId);
   }
 
   private async nameOf(userId: string): Promise<string> {
@@ -158,5 +161,6 @@ export class MembersService implements OnModuleInit {
         );
       }
     });
+    for (const { boardId } of pending) this.hub.changed(boardId, 'member_joined', identity.id);
   }
 }

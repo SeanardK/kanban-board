@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { Changes } from '../realtime/changes.js';
 import { Message } from '../../shared/http/envelope.js';
 import { Id } from '../../shared/http/id.pipe.js';
 import { CurrentUser, type Identity } from '../auth/identity.js';
@@ -18,18 +19,21 @@ export class MembersController {
 
   @Post('invitations')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Changes('invitation_sent')
   @Message('Invitation sent.')
   invite(@Id('boardId') boardId: number, @CurrentUser() user: Identity, @Body() input: InviteDto) {
     return this.members.invite(boardId, user, input);
   }
 
   @Delete('invitations/:id')
+  @Changes('invitation_cancelled')
   @Message('Invitation cancelled.')
   cancel(@Id('boardId') boardId: number, @Id('id') id: number, @CurrentUser() user: Identity) {
     return this.members.cancel(boardId, user.id, id);
   }
 
   @Patch('members/:userId')
+  @Changes('role_changed')
   @Message('Role changed.')
   changeRole(
     @Id('boardId') boardId: number,
@@ -41,6 +45,7 @@ export class MembersController {
   }
 
   @Delete('members/:userId')
+  @Changes('member_removed')
   @Message('Member removed.')
   remove(
     @Id('boardId') boardId: number,

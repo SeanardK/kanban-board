@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Patch, Post } from '@nestjs/common';
+import { Changes } from '../realtime/changes.js';
 import { Message } from '../../shared/http/envelope.js';
 import { Id } from '../../shared/http/id.pipe.js';
 import { CurrentUser, type Identity } from '../auth/identity.js';
@@ -28,12 +29,14 @@ export class BoardsController {
   }
 
   @Patch(':boardId')
+  @Changes('board_updated')
   @Message('Board updated.')
   update(@Id('boardId') boardId: number, @CurrentUser() user: Identity, @Body() input: UpdateBoardDto) {
     return this.boards.update(boardId, user.id, input);
   }
 
   @Delete(':boardId')
+  @Changes('board_deleted')
   @Message('Board deleted.')
   remove(@Id('boardId') boardId: number, @CurrentUser() user: Identity) {
     return this.boards.remove(boardId, user.id);
