@@ -12,7 +12,7 @@
     "dev": "tsc -p tsconfig.build.json && node --env-file=.env dist/main.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
-    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --runInBand"
+    "test": "node --experimental-vm-modules --no-compilation-cache node_modules/jest/bin/jest.js --maxWorkers=1 --workerIdleMemoryLimit=1KB"
   },
   "packageManager": "npm@11.12.1",
   "dependencies": {
