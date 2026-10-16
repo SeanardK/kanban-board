@@ -1,0 +1,5 @@
+{
+  "keycloakUrl": "http://localhost:8280",
+  "keycloakRealm": "seanard-portfolio",
+  "keycloakClientId": "kanban-web"
+}
