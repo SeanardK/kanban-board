@@ -1,0 +1,9 @@
+node_modules
+dist
+coverage
+src/**/*.spec.ts
+src/test
+.env
+.env.*
+.git
+*.log

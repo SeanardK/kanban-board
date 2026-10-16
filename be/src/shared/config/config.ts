@@ -13,6 +13,7 @@ export class Config {
   readonly port: number;
   readonly databaseUrl: string;
   readonly runMigrations: boolean;
+  readonly runSeed: boolean;
   readonly trustProxy: number;
   readonly writeRateLimit: number;
   readonly keycloakIssuer: string;
@@ -36,6 +37,7 @@ export class Config {
     this.port = whole('PORT', 3000);
     this.databaseUrl = text('DATABASE_URL');
     this.runMigrations = source.RUN_MIGRATIONS === 'true';
+    this.runSeed = source.RUN_SEED === 'true';
     this.trustProxy = whole('TRUST_PROXY', 0);
     this.writeRateLimit = whole('WRITE_RATE_LIMIT', 60);
     this.keycloakIssuer = text('KEYCLOAK_ISSUER');
