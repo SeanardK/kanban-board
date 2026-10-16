@@ -1,0 +1,98 @@
+{
+  "realm": "seanard-portfolio",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "verifyEmail": true,
+  "resetPasswordAllowed": true,
+  "loginWithEmailAllowed": true,
+  "smtpServer": {
+    "host": "mailpit",
+    "port": "1025",
+    "from": "no-reply@kanban.local",
+    "fromDisplayName": "Kanban"
+  },
+  "roles": {
+    "realm": [
+      { "name": "portfolio-user", "description": "Portfolio user" },
+      { "name": "portfolio-admin", "description": "Portfolio administrator" }
+    ]
+  },
+  "groups": [{ "name": "portfolio-users", "realmRoles": ["portfolio-user"] }],
+  "defaultGroups": ["/portfolio-users"],
+  "clients": [
+    {
+      "clientId": "kanban-web",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["${APP_URL}/*", "http://localhost:5173/*"],
+      "webOrigins": ["${APP_URL}", "http://localhost:5173"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "+"
+      },
+      "protocolMappers": [
+        {
+          "name": "kanban-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "kanban-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "google",
+      "providerId": "google",
+      "enabled": "${GOOGLE_ENABLED}",
+      "trustEmail": true,
+      "config": {
+        "clientId": "${GOOGLE_CLIENT_ID}",
+        "clientSecret": "${GOOGLE_CLIENT_SECRET}",
+        "syncMode": "IMPORT"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "username": "demo-ana",
+      "enabled": true,
+      "email": "demo-ana@example.test",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Ana",
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["portfolio-user"]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "username": "demo-budi",
+      "enabled": true,
+      "email": "demo-budi@example.test",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Budi",
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["portfolio-user"]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "username": "demo-citra",
+      "enabled": true,
+      "email": "demo-citra@example.test",
+      "emailVerified": true,
+      "firstName": "Demo",
+      "lastName": "Citra",
+      "credentials": [{ "type": "password", "value": "password", "temporary": false }],
+      "realmRoles": ["portfolio-admin"]
+    }
+  ]
+}
