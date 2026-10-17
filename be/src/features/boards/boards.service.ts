@@ -40,7 +40,28 @@ export class BoardsService {
       .orderBy('board.updatedAt', 'DESC')
       .addOrderBy('board.id', 'DESC')
       .getMany();
-    return boards.map((board) => summary(board, roles.get(board.id)!));
+    const ids = [...roles.keys()];
+    const columns: { boardId: number; id: number; name: string; cards: number }[] = await this.database.query(
+      `SELECT c.board_id AS "boardId", c.id, c.name, count(d.id)::int AS cards
+       FROM board_columns c LEFT JOIN cards d ON d.column_id = c.id
+       WHERE c.board_id = ANY($1) GROUP BY c.id ORDER BY c.position, c.id`,
+      [ids],
+    );
+    const members: { boardId: number; userId: string; name: string }[] = await this.database.query(
+      `SELECT m.board_id AS "boardId", m.user_id AS "userId", u.name
+       FROM board_members m JOIN users u ON u.id = m.user_id
+       WHERE m.board_id = ANY($1) ORDER BY m.joined_at, m.id`,
+      [ids],
+    );
+    return boards.map((board) => ({
+      ...summary(board, roles.get(board.id)!),
+      columns: columns
+        .filter((column) => column.boardId === board.id)
+        .map(({ id, name, cards }) => ({ id, name, cards })),
+      members: members
+        .filter((member) => member.boardId === board.id)
+        .map(({ userId, name }) => ({ userId, name })),
+    }));
   }
 
   create(userId: string, input: CreateBoardDto) {
