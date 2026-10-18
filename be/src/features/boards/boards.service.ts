@@ -87,7 +87,16 @@ export class BoardsService {
     const role = await this.access.role(boardId, userId);
     const board = await this.database.manager.findOneByOrFail(Board, { id: boardId });
     const columns = await this.columns.ordered(boardId);
-    const cards = (await this.cards.onBoard(boardId)).map(cardView);
+    const counts: { cardId: number; total: number }[] = await this.database.query(
+      `SELECT m.card_id AS "cardId", count(*)::int AS total FROM comments m
+       JOIN cards d ON d.id = m.card_id WHERE d.board_id = $1 GROUP BY m.card_id`,
+      [boardId],
+    );
+    const comments = new Map(counts.map((row) => [row.cardId, row.total]));
+    const cards = (await this.cards.onBoard(boardId)).map((card) => ({
+      ...cardView(card),
+      commentCount: comments.get(card.id) ?? 0,
+    }));
     return {
       ...summary(board, role),
       columns: columns.map((column) => ({
