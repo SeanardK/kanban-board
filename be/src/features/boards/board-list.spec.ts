@@ -38,6 +38,27 @@ describe('board list summary', () => {
     expect(Object.keys(board.members[0]).sort()).toEqual(['name', 'userId']);
   });
 
+  it('counts the comments on each card of the board', async () => {
+    const todo = (await columnsOf(app, people.boardId, people.owner))[0]!.id;
+    const card = await addCard(app, people.boardId, people.owner, todo, 'talked about');
+    for (const text of ['a', 'b']) {
+      await app
+        .http()
+        .post(`/api/boards/${people.boardId}/cards/${card}/comments`)
+        .set(people.owner.headers)
+        .send({ text });
+    }
+    const response = await app.http().get(`/api/boards/${people.boardId}`).set(people.owner.headers);
+    const counts = response.body.data.columns[0].cards.map(
+      (item: { title: string; commentCount: number }) => [item.title, item.commentCount],
+    );
+    expect(counts).toEqual([
+      ['one', 0],
+      ['two', 0],
+      ['talked about', 2],
+    ]);
+  });
+
   it('shows nothing of the board to an outsider', async () => {
     const response = await app.http().get('/api/boards').set(people.outsider.headers);
     expect(response.body.data).toEqual([]);
