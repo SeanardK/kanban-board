@@ -43,6 +43,7 @@ const comments = computed(() =>
         <span class="sr-only">{{ comments }}</span>
       </span>
       <span class="grow"></span>
+      <slot name="move" />
       <UserAvatar
         v-if="card.assigneeId && assigneeName"
         :user-id="card.assigneeId"

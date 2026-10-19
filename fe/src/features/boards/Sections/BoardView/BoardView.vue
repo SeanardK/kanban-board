@@ -2,11 +2,12 @@
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { ColumnMix } from '@/components/ColumnMix';
+import { NoticeBar } from '@/components/NoticeBar';
 import { StatusMessage } from '@/components/StatusMessage';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useAccountStore } from '@/features/auth';
-import { CardTile, mayChangeCard } from '@/features/cards';
-import { ColumnLane } from '@/features/columns';
+import { CardTile, mayChangeCard, moveOptions, MoveSelect, type Card } from '@/features/cards';
+import { CardDropZone, ColumnLane } from '@/features/columns';
 import { columnColor } from '@/utils/column-color';
 import { useBoardStore } from '../../boardStore';
 
@@ -34,6 +35,7 @@ watch(
 );
 
 const userId = computed(() => account.account!.id);
+const locked = (card: Card) => !mayChangeCard(store.board!.role, card, userId.value);
 const mix = computed(
   () => store.board?.columns.map(({ id, name, cards }) => ({ id, name, cards: cards.length })) ?? [],
 );
@@ -108,21 +110,35 @@ const mix = computed(
             :index="index"
             :class="tab === index ? '' : 'max-md:!hidden'"
           >
-            <ul class="flex flex-col gap-2">
-              <li v-for="card in column.cards" :key="card.id">
+            <CardDropZone
+              v-model="column.cards"
+              :column-id="column.id"
+              :is-locked="locked"
+              @moved="store.moveCard"
+            >
+              <template #default="{ item: card }">
                 <CardTile
                   :card="card"
                   :mine="card.assigneeId === userId"
-                  :locked="!mayChangeCard(store.board.role, card, userId)"
+                  :locked="locked(card)"
                   :assignee-name="store.memberName(card.assigneeId)"
-                />
-              </li>
-            </ul>
+                >
+                  <template v-if="!locked(card)" #move>
+                    <MoveSelect
+                      :title="card.title"
+                      :options="moveOptions(store.board.columns, card.id)"
+                      @move="store.moveCard(card.id, $event.columnId, $event.position)"
+                    />
+                  </template>
+                </CardTile>
+              </template>
+            </CardDropZone>
           </ColumnLane>
           <p v-if="store.board.columns.length === 0" class="text-muted">This board has no columns yet.</p>
         </div>
       </div>
       <slot name="aside" />
     </div>
+    <NoticeBar v-if="store.notice" :message="store.notice" @dismiss="store.notice = ''" />
   </template>
 </template>

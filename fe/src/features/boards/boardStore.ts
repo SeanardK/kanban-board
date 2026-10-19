@@ -58,5 +58,18 @@ export const useBoardStore = defineStore('board', () => {
   const memberName = (userId: string | null) =>
     board.value?.members.find((member) => member.userId === userId)?.name;
 
-  return { board, cards, missing, failure, notice, load, reload, memberName };
+  async function moveCard(cardId: number, columnId: number, position: number) {
+    const id = wanted;
+    try {
+      await request(`/boards/${id}/cards/${cardId}/position`, {
+        method: 'PUT',
+        body: { columnId, position },
+      });
+    } catch (error) {
+      notice.value = messageOf(error);
+    }
+    await load(id);
+  }
+
+  return { board, cards, missing, failure, notice, load, reload, memberName, moveCard };
 });
