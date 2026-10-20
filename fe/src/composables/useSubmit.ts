@@ -25,3 +25,13 @@ export function useSubmit() {
 
   return { pending, fields, failure, submit };
 }
+
+export async function attempt(work: () => Promise<unknown>): Promise<string | null> {
+  try {
+    await work();
+    return null;
+  } catch (error) {
+    if (error instanceof ApiError) return Object.values(error.fields)[0] ?? error.message;
+    return messageOf(error);
+  }
+}

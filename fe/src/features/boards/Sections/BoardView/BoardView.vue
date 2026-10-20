@@ -2,12 +2,14 @@
 import { computed, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { ColumnMix } from '@/components/ColumnMix';
+import { InlineAdd } from '@/components/InlineAdd';
 import { NoticeBar } from '@/components/NoticeBar';
 import { StatusMessage } from '@/components/StatusMessage';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useAccountStore } from '@/features/auth';
 import { CardTile, mayChangeCard, moveOptions, MoveSelect, type Card } from '@/features/cards';
-import { CardDropZone, ColumnLane } from '@/features/columns';
+import { CardDropZone, ColumnActions, ColumnLane } from '@/features/columns';
+import { attempt } from '@/composables/useSubmit';
 import { columnColor } from '@/utils/column-color';
 import { useBoardStore } from '../../boardStore';
 
@@ -35,6 +37,9 @@ watch(
 );
 
 const userId = computed(() => account.account!.id);
+const manages = computed(() => store.board?.role !== 'member');
+const addCard = (columnId: number) => (title: string) => attempt(() => store.addCard(columnId, title));
+const addColumn = (name: string) => attempt(() => store.addColumn(name));
 const locked = (card: Card) => !mayChangeCard(store.board!.role, card, userId.value);
 const mix = computed(
   () => store.board?.columns.map(({ id, name, cards }) => ({ id, name, cards: cards.length })) ?? [],
@@ -110,6 +115,14 @@ const mix = computed(
             :index="index"
             :class="tab === index ? '' : 'max-md:!hidden'"
           >
+            <template v-if="manages" #actions>
+              <ColumnActions
+                :column="column"
+                :total="store.board.columns.length"
+                :update="store.updateColumn"
+                :remove="store.removeColumn"
+              />
+            </template>
             <CardDropZone
               v-model="column.cards"
               :column-id="column.id"
@@ -133,8 +146,16 @@ const mix = computed(
                 </CardTile>
               </template>
             </CardDropZone>
+            <InlineAdd trigger="Add a card" label="Card title" action="Add card" :save="addCard(column.id)" />
           </ColumnLane>
           <p v-if="store.board.columns.length === 0" class="text-muted">This board has no columns yet.</p>
+          <InlineAdd
+            v-if="manages"
+            trigger="Add a column"
+            label="Column name"
+            action="Add column"
+            :save="addColumn"
+          />
         </div>
       </div>
       <slot name="aside" />
