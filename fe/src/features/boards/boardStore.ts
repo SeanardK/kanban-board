@@ -71,7 +71,7 @@ export const useBoardStore = defineStore('board', () => {
     await load(id);
   }
 
-  async function change(path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: unknown) {
+  async function change(path: string, method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', body?: unknown) {
     const id = wanted;
     await request(`/boards/${id}${path}`, { method, body });
     await load(id);
@@ -83,7 +83,15 @@ export const useBoardStore = defineStore('board', () => {
     change(`/columns/${columnId}`, 'PATCH', input);
   const removeColumn = (columnId: number) => change(`/columns/${columnId}`, 'DELETE');
 
+  const updateCard = (cardId: number, input: object) => change(`/cards/${cardId}`, 'PATCH', input);
+  const removeCard = (cardId: number) => change(`/cards/${cardId}`, 'DELETE');
+  const placeCard = (cardId: number, columnId: number, position: number) =>
+    change(`/cards/${cardId}/position`, 'PUT', { columnId, position });
+
   return {
+    updateCard,
+    removeCard,
+    placeCard,
     board,
     cards,
     missing,

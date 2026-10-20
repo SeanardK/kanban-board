@@ -7,7 +7,7 @@ import { NoticeBar } from '@/components/NoticeBar';
 import { StatusMessage } from '@/components/StatusMessage';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useAccountStore } from '@/features/auth';
-import { CardTile, mayChangeCard, moveOptions, MoveSelect, type Card } from '@/features/cards';
+import { CardDialog, CardTile, mayChangeCard, moveOptions, MoveSelect, type Card } from '@/features/cards';
 import { CardDropZone, ColumnActions, ColumnLane } from '@/features/columns';
 import { attempt } from '@/composables/useSubmit';
 import { columnColor } from '@/utils/column-color';
@@ -18,11 +18,14 @@ const props = defineProps<{ boardId: number }>();
 const store = useBoardStore();
 const account = useAccountStore();
 const tab = ref(0);
+const openId = ref<number | null>(null);
+const opened = computed(() => store.cards.find((card) => card.id === openId.value));
 
 watch(
   () => props.boardId,
   (id) => {
     tab.value = 0;
+    openId.value = null;
     void store.load(id);
   },
   { immediate: true },
@@ -135,6 +138,7 @@ const mix = computed(
                   :mine="card.assigneeId === userId"
                   :locked="locked(card)"
                   :assignee-name="store.memberName(card.assigneeId)"
+                  @open="openId = card.id"
                 >
                   <template v-if="!locked(card)" #move>
                     <MoveSelect
@@ -160,6 +164,19 @@ const mix = computed(
       </div>
       <slot name="aside" />
     </div>
+    <CardDialog
+      v-if="opened"
+      :key="opened.id"
+      :card="opened"
+      :role="store.board.role"
+      :user-id="userId"
+      :columns="store.board.columns"
+      :members="store.board.members"
+      :save="(input) => store.updateCard(opened!.id, input)"
+      :move="(columnId, position) => store.placeCard(opened!.id, columnId, position)"
+      :remove="() => store.removeCard(opened!.id)"
+      @close="openId = null"
+    />
     <NoticeBar v-if="store.notice" :message="store.notice" @dismiss="store.notice = ''" />
   </template>
 </template>
