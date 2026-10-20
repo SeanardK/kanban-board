@@ -71,5 +71,32 @@ export const useBoardStore = defineStore('board', () => {
     await load(id);
   }
 
-  return { board, cards, missing, failure, notice, load, reload, memberName, moveCard };
+  async function change(path: string, method: 'POST' | 'PATCH' | 'DELETE', body?: unknown) {
+    const id = wanted;
+    await request(`/boards/${id}${path}`, { method, body });
+    await load(id);
+  }
+
+  const addCard = (columnId: number, title: string) => change('/cards', 'POST', { columnId, title });
+  const addColumn = (name: string) => change('/columns', 'POST', { name });
+  const updateColumn = (columnId: number, input: { name?: string; position?: number }) =>
+    change(`/columns/${columnId}`, 'PATCH', input);
+  const removeColumn = (columnId: number) => change(`/columns/${columnId}`, 'DELETE');
+
+  return {
+    board,
+    cards,
+    missing,
+    failure,
+    notice,
+    load,
+    reload,
+    memberName,
+    moveCard,
+    change,
+    addCard,
+    addColumn,
+    updateColumn,
+    removeColumn,
+  };
 });
