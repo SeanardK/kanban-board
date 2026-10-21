@@ -7,6 +7,7 @@ import { NoticeBar } from '@/components/NoticeBar';
 import { StatusMessage } from '@/components/StatusMessage';
 import { UserAvatar } from '@/components/UserAvatar';
 import { useAccountStore } from '@/features/auth';
+import { CommentThread } from '@/features/comments';
 import { CardDialog, CardTile, mayChangeCard, moveOptions, MoveSelect, type Card } from '@/features/cards';
 import { CardDropZone, ColumnActions, ColumnLane } from '@/features/columns';
 import { attempt } from '@/composables/useSubmit';
@@ -176,7 +177,16 @@ const mix = computed(
       :move="(columnId, position) => store.placeCard(opened!.id, columnId, position)"
       :remove="() => store.removeCard(opened!.id)"
       @close="openId = null"
-    />
+    >
+      <CommentThread
+        :board-id="store.board.id"
+        :card-id="opened.id"
+        :count="opened.commentCount"
+        :role="store.board.role"
+        :user-id="userId"
+        :changed="store.reload"
+      />
+    </CardDialog>
     <NoticeBar v-if="store.notice" :message="store.notice" @dismiss="store.notice = ''" />
   </template>
 </template>
