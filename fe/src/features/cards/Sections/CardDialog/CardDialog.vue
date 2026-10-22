@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { BaseButton } from '@/components/BaseButton';
 import { BaseDialog } from '@/components/BaseDialog';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
@@ -26,6 +26,19 @@ const title = ref(props.card.title);
 const description = ref(props.card.description ?? '');
 const confirming = ref(false);
 const { pending, fields, failure, submit } = useSubmit();
+
+watch(
+  () => props.card.title,
+  (next, previous) => {
+    if (title.value === previous) title.value = next;
+  },
+);
+watch(
+  () => props.card.description ?? '',
+  (next, previous) => {
+    if (description.value === previous) description.value = next;
+  },
+);
 
 const editable = computed(() => mayChangeCard(props.role, props.card, props.userId));
 const assignees = computed(() => assigneeChoices(props.role, props.card, props.userId, props.members));
