@@ -13,21 +13,30 @@ import { CardDropZone, ColumnActions, ColumnLane } from '@/features/columns';
 import { attempt } from '@/composables/useSubmit';
 import { columnColor } from '@/utils/column-color';
 import { useBoardStore } from '../../boardStore';
+import { watchBoard } from '../../realtime';
+import { useBoardsStore } from '../../store';
 
 const props = defineProps<{ boardId: number }>();
 
 const store = useBoardStore();
 const account = useAccountStore();
+const boards = useBoardsStore();
 const tab = ref(0);
 const openId = ref<number | null>(null);
 const opened = computed(() => store.cards.find((card) => card.id === openId.value));
 
 watch(
   () => props.boardId,
-  (id) => {
+  (id, _previous, onCleanup) => {
     tab.value = 0;
     openId.value = null;
     void store.load(id);
+    onCleanup(
+      watchBoard(id, {
+        changed: () => void store.reload(),
+        removed: () => void Promise.all([store.reload(), boards.load()]),
+      }),
+    );
   },
   { immediate: true },
 );
