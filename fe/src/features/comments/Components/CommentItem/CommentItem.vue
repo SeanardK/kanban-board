@@ -16,7 +16,7 @@ defineEmits<{ remove: [] }>();
 <template>
   <li class="flex items-start gap-2.5">
     <UserAvatar :user-id="authorId" :name="authorName" small />
-    <div class="grid min-w-0 flex-1 gap-0.5">
+    <div class="grid min-w-0 flex-1 gap-0.5 rounded-control border border-line bg-card px-3 py-2">
       <p class="flex flex-wrap items-baseline gap-x-2">
         <span class="text-[13px] font-extrabold">{{ authorName }}</span>
         <time :datetime="createdAt" class="text-xs text-muted">{{ shortTime(createdAt) }}</time>

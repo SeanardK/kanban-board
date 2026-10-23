@@ -14,8 +14,8 @@ describe('board', () => {
     const [mine, other] = within(lane('To do')).getAllByRole('article');
     expect(mine).toHaveTextContent('Yours');
     expect(mine).toHaveTextContent('2 comments');
-    expect(mine).not.toHaveTextContent('You cannot move this card');
-    expect(other).toHaveTextContent('You cannot move this card');
+    expect(mine).not.toHaveTextContent('Not yours to move');
+    expect(other).toHaveTextContent('Not yours to move');
     expect(within(lane('Done')).queryAllByRole('article')).toHaveLength(0);
     expect(document.title).toBe('Demo launch board - Kanban');
   });
@@ -23,7 +23,7 @@ describe('board', () => {
   it('locks nothing for an administrator', async () => {
     await openBoard({}, { role: 'admin' });
     await screen.findByText('someone elses');
-    expect(screen.queryByText('You cannot move this card')).not.toBeInTheDocument();
+    expect(screen.queryByText('Not yours to move')).not.toBeInTheDocument();
   });
 
   it('switches the column shown on small screens', async () => {

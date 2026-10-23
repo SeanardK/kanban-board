@@ -1,11 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { IconSelect } from '@/components/IconSelect';
+
 const props = defineProps<{ name: string; isFirst: boolean; isLast: boolean }>();
 const emit = defineEmits<{ rename: []; left: []; right: []; remove: [] }>();
 
-function choose(event: Event) {
-  const select = event.target as HTMLSelectElement;
-  const value = select.value;
-  select.value = '';
+const options = computed(() => [
+  { value: 'rename', label: 'Rename' },
+  { value: 'left', label: 'Move left', disabled: props.isFirst },
+  { value: 'right', label: 'Move right', disabled: props.isLast },
+  { value: 'remove', label: 'Delete' },
+]);
+
+function choose(value: string) {
   if (value === 'rename') emit('rename');
   if (value === 'left') emit('left');
   if (value === 'right') emit('right');
@@ -14,16 +21,5 @@ function choose(event: Event) {
 </script>
 
 <template>
-  <select
-    :aria-label="`Actions for column ${props.name}`"
-    class="min-h-6 w-9 rounded-md border border-line-strong bg-surface text-center text-xs text-muted"
-    value=""
-    @change="choose"
-  >
-    <option value="" disabled>...</option>
-    <option value="rename">Rename</option>
-    <option value="left" :disabled="isFirst">Move left</option>
-    <option value="right" :disabled="isLast">Move right</option>
-    <option value="remove">Delete</option>
-  </select>
+  <IconSelect :label="`Actions for column ${name}`" icon="more" :options="options" @choose="choose" />
 </template>

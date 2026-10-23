@@ -31,7 +31,7 @@ onBeforeUnmount(() => {
   >
     <header class="flex items-center gap-3 border-b border-line px-5 py-4">
       <div class="min-w-0 grow">
-        <h2 :id="titleId" class="truncate text-[17px] font-extrabold">{{ title }}</h2>
+        <h2 :id="titleId" class="text-[17px] leading-snug font-extrabold break-words">{{ title }}</h2>
         <p v-if="subtitle" class="text-xs text-muted">{{ subtitle }}</p>
       </div>
       <BaseButton variant="flat" icon="close" label="Close" icon-only @click="emit('close')" />
