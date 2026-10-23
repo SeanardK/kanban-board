@@ -20,11 +20,11 @@ const swatches = ['bg-brand', 'bg-warn', 'bg-ok', 'bg-idle'];
     Skip to content
   </a>
   <div class="min-h-screen lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
-    <div class="flex items-center gap-3 border-b border-line bg-side px-4 py-2.5 lg:hidden">
+    <header class="flex items-center gap-3 border-b border-line bg-side px-4 py-2.5 lg:hidden">
       <RouterLink to="/" class="grow" aria-label="Kanban, all boards"><BrandMark /></RouterLink>
       <UserAvatar :user-id="account.id" :name="account.name" />
       <BaseButton variant="flat" icon="logout" label="Sign out" icon-only @click="$emit('signOut')" />
-    </div>
+    </header>
 
     <nav
       aria-label="Boards"
