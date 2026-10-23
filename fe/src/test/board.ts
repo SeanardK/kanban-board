@@ -39,4 +39,8 @@ export const boardData = (over: Record<string, unknown> = {}) => ({
 });
 
 export const openBoard = (handlers: Routes = {}, over: Record<string, unknown> = {}) =>
-  renderApp('/boards/1', { 'GET /boards/1': () => ({ data: boardData(over) }), ...handlers });
+  renderApp('/boards/1', {
+    'GET /boards/1': () => ({ data: boardData(over) }),
+    'GET /boards/1/activity': () => ({ data: [], meta: { total: 0 } }),
+    ...handlers,
+  });
