@@ -33,7 +33,7 @@ const comments = computed(() =>
     <div class="flex min-h-6 items-center gap-3 text-xs text-muted">
       <span v-if="mine" class="rounded-md bg-brand/15 px-2 py-0.5 font-bold text-brand">Yours</span>
       <span v-if="locked" class="flex items-center gap-1.5">
-        <BaseIcon name="lock" /><span class="sr-only">You cannot move this card</span>
+        <BaseIcon name="lock" />Not yours to move
       </span>
       <span v-if="card.description" class="flex items-center">
         <BaseIcon name="text" /><span class="sr-only">Has a description</span>
