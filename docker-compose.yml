@@ -55,5 +55,16 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    build: ./fe
+    environment:
+      API_UPSTREAM: backend:3000
+      KEYCLOAK_URL: http://localhost:${KEYCLOAK_PORT:-8280}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-4400}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+
 volumes:
   db-data:
