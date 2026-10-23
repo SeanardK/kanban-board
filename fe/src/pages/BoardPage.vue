@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { BaseButton } from '@/components/BaseButton';
+import { ActivityFeed } from '@/features/activity';
 import { useAccountStore } from '@/features/auth';
 import { BoardView, useBoardStore, useBoardsStore } from '@/features/boards';
 import { MembersDialog } from '@/features/members';
@@ -27,6 +28,9 @@ async function leave() {
   <BoardView :board-id="boardId">
     <template #actions>
       <BaseButton icon="users" label="Members" @click="showMembers = true" />
+    </template>
+    <template #aside>
+      <ActivityFeed v-if="store.board" :board-id="store.board.id" :revision="store.board" />
     </template>
   </BoardView>
   <MembersDialog

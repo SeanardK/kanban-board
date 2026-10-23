@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, ref, useSlots, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { ColumnMix } from '@/components/ColumnMix';
 import { InlineAdd } from '@/components/InlineAdd';
@@ -22,6 +22,8 @@ const store = useBoardStore();
 const account = useAccountStore();
 const boards = useBoardsStore();
 const tab = ref(0);
+const slots = useSlots();
+const activityTab = computed(() => store.board?.columns.length ?? 0);
 const openId = ref<number | null>(null);
 const opened = computed(() => store.cards.find((card) => card.id === openId.value));
 
@@ -118,8 +120,19 @@ const mix = computed(
           >
             {{ column.name }}
           </button>
+          <button
+            v-if="slots.aside"
+            type="button"
+            :aria-pressed="tab === activityTab"
+            class="min-h-9 grow rounded-md px-3 text-[13px] whitespace-nowrap"
+            :class="tab === activityTab ? 'bg-hover font-extrabold text-fg' : 'text-muted'"
+            @click="tab = activityTab"
+          >
+            Activity
+          </button>
         </div>
-        <div class="grid items-start gap-3 md:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
+        <div class="grid items-start gap-3 md:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]"
+          :class="tab === activityTab ? 'max-md:hidden' : ''">
           <ColumnLane
             v-for="(column, index) in store.board.columns"
             :key="column.id"
@@ -172,7 +185,9 @@ const mix = computed(
           />
         </div>
       </div>
-      <slot name="aside" />
+      <div v-if="slots.aside" class="min-w-0" :class="tab === activityTab ? '' : 'max-md:hidden'">
+        <slot name="aside" />
+      </div>
     </div>
     <CardDialog
       v-if="opened"
